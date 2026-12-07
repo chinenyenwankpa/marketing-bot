@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniPost — Multi-Platform Marketing Bot</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">OP</div>
+        <div>
+          <h1>OmniPost</h1>
+          <p>Marketing Automation</p>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="overview">Overview &amp; Quick Post</button>
+        <button class="nav-btn" data-tab="products">Products &amp; Photos</button>
+        <button class="nav-btn" data-tab="schedules">Schedules &amp; IG Peak</button>
+        <button class="nav-btn" data-tab="targets">Groups &amp; Targets</button>
+        <button class="nav-btn" data-tab="platforms">Platform Connections</button>
+        <button class="nav-btn" data-tab="logs">Delivery Logs</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mode-card">
+          <div class="mode-row">
+            <span class="mode-label">Execution Mode</span>
+            <span id="mode-badge" class="badge badge-dry">DRY-RUN</span>
+          </div>
+          <label class="switch-row">
+            <input type="checkbox" id="global-dry-run" checked />
+            <span>Safe simulation (no live posts)</span>
+          </label>
+        </div>
+        <button id="seed-demo-btn" class="btn btn-secondary btn-full">Load Sample Bag Campaign</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h2 id="page-title">Overview &amp; Quick Post</h2>
+          <p id="page-subtitle" class="muted">Automate product posts across Telegram, Instagram, Facebook &amp; WhatsApp.</p>
+        </div>
+        <div class="topbar-actions">
+          <div class="pill">Timezone: <strong id="topbar-tz">Africa/Lagos</strong></div>
+          <div class="pill">IG Peak Hour: <strong id="topbar-ig-peak">20:00</strong></div>
+        </div>
+      </header>
+
+      <div id="toast-container" class="toast-container"></div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Products in Catalog</span>
+            <strong id="stat-products" class="stat-val">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Groups &amp; Accounts</span>
+            <strong id="stat-targets" class="stat-val">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Active Daily Schedules</span>
+            <strong id="stat-schedules" class="stat-val">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Posts Sent / Simulated</span>
+            <strong id="stat-logs" class="stat-val">0</strong>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>Quick Post Now</h3>
+              <span class="muted">Select product, platforms &amp; groups to blast immediately</span>
+            </div>
+            <form id="quick-post-form" class="form-stack">
+              <label>
+                Product to Advertise
+                <select id="qp-product" required></select>
+              </label>
+
+              <div>
+                <span class="field-label">Select Platforms</span>
+                <div class="platform-checks" id="qp-platforms">
+                  <label class="chip-check"><input type="checkbox" value="telegram" checked /> Telegram</label>
+                  <label class="chip-check"><input type="checkbox" value="instagram" checked /> Instagram</label>
+                  <label class="chip-check"><input type="checkbox" value="facebook" checked /> Facebook</label>
+                  <label class="chip-check"><input type="checkbox" value="whatsapp" checked /> WhatsApp</label>
+                </div>
+              </div>
+
+              <div>
+                <span class="field-label">Select Specific Targets / Groups (optional — uses defaults if none checked)</span>
+                <div id="qp-targets-list" class="target-checklist"></div>
+              </div>
+
+              <label>
+                Custom Caption Override (optional)
+                <textarea id="qp-caption" rows="3" placeholder="Leave blank to auto-generate specs, price, colors &amp; hashtags..."></textarea>
+              </label>
+
+              <button type="submit" class="btn btn-primary">Send / Simulate Post Now</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Recent Activity</h3>
+              <button class="btn btn-sm btn-secondary" data-jump="logs">View All Logs</button>
+            </div>
+            <div id="overview-logs" class="activity-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PRODUCTS -->
+      <section id="tab-products" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3 id="product-form-title">Add Product</h3>
+              <button id="product-reset-btn" class="btn btn-sm btn-secondary" type="button">Clear Form</button>
+            </div>
+            <form id="product-form" class="form-stack">
+              <input type="hidden" id="prod-id" />
+              <div class="grid-2">
+                <label>
+                  Product Name *
+                  <input id="prod-name" type="text" placeholder="e.g. Milan Quilted Tote Bag" required />
+                </label>
+                <label>
+                  Category
+                  <input id="prod-category" type="text" placeholder="e.g. Handbags" value="General" />
+                </label>
+              </div>
+              <div class="grid-3">
+                <label>
+                  Price *
+                  <input id="prod-price" type="number" step="0.01" min="0" value="85" required />
+                </label>
+                <label>
+                  Currency
+                  <select id="prod-currency">
+                    <option value="USD">USD ($)</option>
+                    <option value="NGN">NGN (₦)</option>
+                    <option value="GBP">GBP (£)</option>
+                    <option value="EUR">EUR (€)</option>
+                    <option value="CAD">CAD (CA$)</option>
+                  </select>
+                </label>
+                <label>
+                  Colors (comma-separated)
+                  <input id="prod-colors" type="text" placeholder="Black, Brown, Cream" />
+                </label>
+              </div>
+
+              <label>
+                Specifications (one per line)
+                <textarea id="prod-specs" rows="4" placeholder="Material: Full-grain leather&#10;Size: 34cm x 26cm&#10;Strap: Detachable crossbody"></textarea>
+              </label>
+
+              <label>
+                Description
+                <textarea id="prod-desc" rows="2" placeholder="Highlight key selling points and delivery info..."></textarea>
+              </label>
+
+              <label>
+                Hashtags (used on Instagram &amp; Facebook)
+                <input id="prod-hashtags" type="text" placeholder="#LuxuryBags #HandbagDeals #ShopNow" />
+              </label>
+
+              <div>
+                <span class="field-label">Product Photos (upload multiple images)</span>
+                <div class="upload-row">
+                  <input id="prod-file-input" type="file" accept="image/*" multiple />
+                  <button id="prod-upload-btn" type="button" class="btn btn-secondary btn-sm">Upload Selected Photos</button>
+                </div>
+                <div id="prod-media-preview" class="media-grid"></div>
+              </div>
+
+              <button type="submit" class="btn btn-primary">Save Product</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Your Product Catalog</h3>
+            </div>
+            <div id="products-list" class="item-list"></div>
+
+            <div class="divider"></div>
+            <div class="card-header">
+              <h3>Caption Preview</h3>
+              <select id="preview-platform-select" class="select-sm">
+                <option value="telegram">Telegram</option>
+                <option value="instagram">Instagram</option>
+                <option value="facebook">Facebook</option>
+                <option value="whatsapp">WhatsApp</option>
+              </select>
+            </div>
+            <pre id="caption-preview-box" class="preview-box">Select a product and click "Preview" to inspect how its post will look.</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SCHEDULES & IG PEAK -->
+      <section id="tab-schedules" class="tab-panel">
+        <div class="card mb-20">
+          <div class="card-header">
+            <div>
+              <h3>Instagram Follower Peak Activity Analyzer</h3>
+              <p class="muted">Checks your IG Insights (<code>online_followers</code>) to pick the best posting hour.</p>
+            </div>
+            <div class="row-gap">
+              <span id="ig-source-badge" class="badge badge-dry">simulated</span>
+              <button id="refresh-ig-btn" class="btn btn-secondary btn-sm">Refresh IG Insights</button>
+            </div>
+          </div>
+          <div class="ig-summary-row">
+            <div>Recommended Best Time: <strong id="ig-best-time" class="highlight-time">20:00</strong></div>
+            <div id="ig-top-hours" class="muted"></div>
+          </div>
+          <div id="ig-chart" class="ig-chart"></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>Create Daily Automated Schedule</h3>
+            </div>
+            <form id="schedule-form" class="form-stack">
+              <label>
+                Schedule Name *
+                <input id="sched-name" type="text" placeholder="e.g. 8 AM Morning WhatsApp &amp; Telegram Blast" required />
+              </label>
+              <label>
+                Product *
+                <select id="sched-product" required></select>
+              </label>
+
+              <div>
+                <span class="field-label">Platforms to Post To</span>
+                <div class="platform-checks" id="sched-platforms">
+                  <label class="chip-check"><input type="checkbox" value="telegram" checked /> Telegram</label>
+                  <label class="chip-check"><input type="checkbox" value="instagram" /> Instagram</label>
+                  <label class="chip-check"><input type="checkbox" value="facebook" checked /> Facebook</label>
+                  <label class="chip-check"><input type="checkbox" value="whatsapp" checked /> WhatsApp</label>
+                </div>
+              </div>
+
+              <div>
+                <span class="field-label">Groups / Targets for This Schedule</span>
+                <div id="sched-targets-list" class="target-checklist"></div>
+              </div>
+
+              <div class="grid-2">
+                <label>
+                  Timing Mode
+                  <select id="sched-mode">
+                    <option value="daily_fixed">Specific Time of Day (e.g. 08:00)</option>
+                    <option value="ig_peak_auto">Auto-pick Instagram Peak Follower Time</option>
+                  </select>
+                </label>
+                <label>
+                  Time of Day (24h)
+                  <input id="sched-time" type="time" value="08:00" />
+                </label>
+              </div>
+
+              <button type="submit" class="btn btn-primary">Save Daily Schedule</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Active &amp; Paused Schedules</h3>
+            </div>
+            <div id="schedules-list" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: TARGETS -->
+      <section id="tab-targets" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>Add Group, Channel, Page, or Broadcast Contact</h3>
+            </div>
+            <form id="target-form" class="form-stack">
+              <label>
+                Platform *
+                <select id="tgt-platform">
+                  <option value="telegram">Telegram (Group / Channel)</option>
+                  <option value="instagram">Instagram (Business Account)</option>
+                  <option value="facebook">Facebook (Page)</option>
+                  <option value="whatsapp">WhatsApp (Recipient / Opted-in Number)</option>
+                </select>
+              </label>
+              <label>
+                Display Name *
+                <input id="tgt-name" type="text" placeholder="e.g. Lagos Bag Shoppers Group" required />
+              </label>
+              <label>
+                Target ID / Handle / Phone *
+                <input id="tgt-identifier" type="text" placeholder="e.g. -1001234567890, @channel, or 2348012345678" required />
+              </label>
+              <label>
+                Notes
+                <input id="tgt-notes" type="text" placeholder="Optional description" />
+              </label>
+              <label class="switch-row">
+                <input id="tgt-default" type="checkbox" checked />
+                <span>Include automatically when no specific target is picked</span>
+              </label>
+              <button type="submit" class="btn btn-primary">Add Target</button>
+            </form>
+
+            <div class="divider"></div>
+            <div class="card-header">
+              <h4>Auto-Discover Telegram Groups</h4>
+              <button id="discover-tg-btn" type="button" class="btn btn-secondary btn-sm">Scan Bot Updates</button>
+            </div>
+            <p class="muted small">Add your Telegram bot to a group and send any message there, then click Scan Bot Updates to grab its Chat ID.</p>
+            <div id="discovered-chats" class="item-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Saved Targets</h3>
+            </div>
+            <div id="targets-list" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: PLATFORM SETTINGS -->
+      <section id="tab-platforms" class="tab-panel">
+        <div class="card mb-20">
+          <div class="card-header">
+            <h3>Global App Settings</h3>
+          </div>
+          <form id="preferences-form" class="grid-3">
+            <label>
+              Timezone
+              <input id="pref-timezone" type="text" placeholder="Africa/Lagos" />
+            </label>
+            <label>
+              Public Base URL (for IG &amp; FB image hosting)
+              <input id="pref-public-url" type="url" placeholder="https://your-ngrok-url.ngrok-free.app" />
+            </label>
+            <div class="align-end">
+              <button type="submit" class="btn btn-primary">Save Preferences</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="platforms-grid" class="two-col"></div>
+      </section>
+
+      <!-- TAB 6: LOGS -->
+      <section id="tab-logs" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h3>Delivery &amp; Simulation Logs</h3>
+            <button id="refresh-logs-btn" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time (UTC)</th>
+                  <th>Product</th>
+                  <th>Platform</th>
+                  <th>Target</th>
+                  <th>Status</th>
+                  <th>Photos</th>
+                  <th>External ID / Error</th>
+                </tr>
+              </thead>
+              <tbody id="logs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
